@@ -92,13 +92,24 @@ export default function OwnerAuthModal({
         {/* Sudah Login sebagai Pemilik */}
         {authStatus.authenticated ? (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-xs text-emerald-800 dark:text-emerald-200">
-              <p className="font-semibold">Terhubung ke Database Pribadi (TiDB Cloud)</p>
-              <p className="mt-1 opacity-90">
-                Sesi pemilik aktif. Saat ingin menampilkan website di portofolio atau selesai
-                menggunakan perangkat bersama, kunci kembali ke Mode Demo.
-              </p>
-            </div>
+            {authStatus.cloudConfigured ? (
+              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-xs text-emerald-800 dark:text-emerald-200">
+                <p className="font-semibold">Terhubung ke Database Pribadi (TiDB Cloud)</p>
+                <p className="mt-1 opacity-90">
+                  Sesi pemilik aktif. Saat ingin menampilkan website di portofolio atau selesai
+                  menggunakan perangkat bersama, kunci kembali ke Mode Demo.
+                </p>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-200">
+                <p className="font-semibold">Login Berhasil, Tetapi DATABASE_URL Belum Aktif</p>
+                <p className="mt-1 opacity-90">
+                  <code>DATABASE_URL</code> di Environment Variables Vercel belum terbaca pada
+                  deployment ini (masih kosong atau belum di-<strong>Redeploy</strong>). Aplikasi
+                  tetap berjalan di penyimpanan lokal sampai <code>DATABASE_URL</code> aktif.
+                </p>
+              </div>
+            )}
             <button
               type="button"
               onClick={onLogout}

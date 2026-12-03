@@ -586,7 +586,11 @@ export default function App() {
     const auth = await loginOwnerPin(pin);
     await applyAuthAndLoadData(auth);
     setShowAuthModal(false);
-    showToast('Mode Pemilik aktif — terhubung ke TiDB Cloud!');
+    if (auth.cloudConfigured) {
+      showToast('Mode Pemilik aktif — terhubung ke TiDB Cloud!');
+    } else {
+      showToast('Login berhasil, tetapi DATABASE_URL di server belum aktif.', 'error');
+    }
   };
 
   const handleLogoutOwner = async () => {
