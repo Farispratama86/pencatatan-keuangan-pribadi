@@ -1,0 +1,9 @@
+{
+  "name": "CatatUang - Pencatat Keuangan Harian",
+  "short_name": "CatatUang",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "description": "Aplikasi pencatat uang masuk & keluar harian dengan rekap bulanan, TiDB Cloud, dan penyimpanan struk Cloudinary."
+}
