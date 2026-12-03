@@ -82,6 +82,7 @@ import TransactionForm from './components/TransactionForm';
 import RecurringModal from './components/RecurringModal';
 import BackupModal from './components/BackupModal';
 import OwnerAuthModal from './components/OwnerAuthModal';
+import ConfirmActionModal from './components/ConfirmActionModal';
 
 function PaymentBadge({ method, toMethod }) {
   const styles = {
@@ -171,6 +172,7 @@ export default function App() {
   const [showRecurringModal, setShowRecurringModal] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState(null);
   const [cloudConfig, setCloudConfig] = useState(getCloudinaryConfig);
   const [toast, setToast] = useState(null);
 
@@ -409,7 +411,7 @@ export default function App() {
     };
   }, [transactions, selectedMonth]);
 
-  const handleCreateTx = async (newTx) => {
+  const executeCreateTx = async (newTx) => {
     const { data: updated, synced, pendingCount } = await createTransaction(newTx);
     setTransactions(updated);
     setCloudSynced(synced);
@@ -428,7 +430,7 @@ export default function App() {
     );
   };
 
-  const handleUpdateTx = async (updatedTx) => {
+  const executeUpdateTx = async (updatedTx) => {
     const { data: updated, synced, pendingCount } = await updateTransaction(updatedTx);
     setTransactions(updated);
     setCloudSynced(synced);
@@ -437,18 +439,60 @@ export default function App() {
     showToast(`Transaksi diperbarui${synced ? ' (TiDB Cloud)' : ' (Lokal)'}`);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus catatan transaksi ini?')) return;
+  const executeDeleteTx = async (id) => {
+    const { data: updated, synced, pendingCount } = await removeTransaction(id);
+    setTransactions(updated);
+    setCloudSynced(synced);
+    setPendingSyncCount(pendingCount);
+    showToast('Transaksi berhasil dihapus');
+  };
+
+  const executeDeleteBudget = async (monthKey) => {
+    const { data, synced, pendingCount } = await removeMonthlyBudget(monthKey);
+    setBudgets(data);
+    setCloudSynced(synced);
+    setPendingSyncCount(pendingCount);
+    showToast(`Budget ${formatMonthYear(monthKey)} dihapus`);
+  };
+
+  const requestConfirm = (config) =>
+    new Promise((resolve) => {
+      setPendingConfirm({ ...config, resolve });
+    });
+
+  const handleCancelConfirm = () => {
+    if (pendingConfirm?.resolve) pendingConfirm.resolve(false);
+    setPendingConfirm(null);
+  };
+
+  const handleExecuteConfirm = async () => {
+    if (!pendingConfirm) return;
+    const { kind, tx, monthKey, resolve } = pendingConfirm;
+
     try {
-      const { data: updated, synced, pendingCount } = await removeTransaction(id);
-      setTransactions(updated);
-      setCloudSynced(synced);
-      setPendingSyncCount(pendingCount);
-      showToast('Transaksi berhasil dihapus');
+      if (kind === 'create') {
+        await executeCreateTx(tx);
+      } else if (kind === 'update') {
+        await executeUpdateTx(tx);
+      } else if (kind === 'delete') {
+        await executeDeleteTx(tx.id);
+      } else if (kind === 'delete-budget') {
+        await executeDeleteBudget(monthKey);
+      }
+      setPendingConfirm(null);
+      resolve?.(true);
     } catch (err) {
-      showToast(err.message || 'Gagal menghapus transaksi', 'error');
+      showToast(err.message || 'Gagal memproses tindakan', 'error');
+      setPendingConfirm(null);
+      resolve?.(false);
     }
   };
+
+  const handleCreateTx = (newTx) => requestConfirm({ kind: 'create', tx: newTx });
+
+  const handleUpdateTx = (updatedTx) => requestConfirm({ kind: 'update', tx: updatedTx });
+
+  const handleDelete = (tx) => requestConfirm({ kind: 'delete', tx });
 
   const handleExportCSV = () => {
     const headers = [
@@ -505,14 +549,8 @@ export default function App() {
     );
   };
 
-  const handleDeleteBudget = async (monthKey) => {
-    if (!window.confirm(`Hapus budget bulan ${formatMonthYear(monthKey)}?`)) return;
-    const { data, synced, pendingCount } = await removeMonthlyBudget(monthKey);
-    setBudgets(data);
-    setCloudSynced(synced);
-    setPendingSyncCount(pendingCount);
-    showToast(`Budget ${formatMonthYear(monthKey)} dihapus`);
-  };
+  const handleDeleteBudget = (monthKey) =>
+    requestConfirm({ kind: 'delete-budget', monthKey });
 
   const handleSaveRecurringTemplates = (nextTemplates) => {
     const saved = saveRecurringTemplates(nextTemplates);
@@ -1027,7 +1065,7 @@ export default function App() {
                                   <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
-                                  onClick={() => handleDelete(tx.id)}
+                                  onClick={() => handleDelete(tx)}
                                   className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition"
                                   title="Hapus"
                                 >
@@ -1193,7 +1231,7 @@ export default function App() {
                                   <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
-                                  onClick={() => handleDelete(tx.id)}
+                                  onClick={() => handleDelete(tx)}
                                   className="p-1 text-slate-400 hover:text-rose-600"
                                   title="Hapus"
                                 >
@@ -1467,6 +1505,13 @@ export default function App() {
           onClose={() => setShowAuthModal(false)}
         />
       )}
+
+      {/* Modal Verifikasi Tambah / Edit / Hapus */}
+      <ConfirmActionModal
+        pendingConfirm={pendingConfirm}
+        onCancel={handleCancelConfirm}
+        onConfirm={handleExecuteConfirm}
+      />
 
       {/* Modal Preview Foto Struk */}
       {previewImage && (

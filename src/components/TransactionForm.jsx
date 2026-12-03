@@ -180,9 +180,9 @@ export default function TransactionForm({
         created_at: initialTx?.created_at || submitDate.toISOString(),
       };
 
-      await onSubmitTx(payload);
+      const saved = await onSubmitTx(payload);
 
-      if (!isEdit) {
+      if (saved !== false && !isEdit) {
         setAmountInput('');
         setNote('');
         clearReceipt();
