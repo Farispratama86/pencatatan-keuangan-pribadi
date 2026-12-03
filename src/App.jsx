@@ -48,6 +48,7 @@ import {
   formatIndonesianDate,
   formatMonthYear,
 } from './utils/formatters';
+import { exportMonthlyExcel, exportMonthlyCSV } from './utils/exportReport';
 import {
   PAYMENT_METHODS,
   ALL_CATEGORIES,
@@ -173,6 +174,7 @@ export default function App() {
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const [cloudConfig, setCloudConfig] = useState(getCloudinaryConfig);
   const [toast, setToast] = useState(null);
 
@@ -494,42 +496,29 @@ export default function App() {
 
   const handleDelete = (tx) => requestConfirm({ kind: 'delete', tx });
 
+  const handleExportExcel = async () => {
+    setExportingExcel(true);
+    try {
+      await exportMonthlyExcel({
+        selectedMonth,
+        monthlyData,
+        budgetAmount: budgets[selectedMonth] || 0,
+      });
+      showToast('Laporan Excel (.xlsx) rapi berhasil diunduh!');
+    } catch (err) {
+      showToast(err.message || 'Gagal membuat file Excel', 'error');
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
   const handleExportCSV = () => {
-    const headers = [
-      'Tanggal',
-      'Jam',
-      'Tipe',
-      'Kategori',
-      'Keterangan',
-      'Metode Pembayaran',
-      'Tujuan Pindah',
-      'Nominal',
-      'Link Struk',
-    ];
-    const rows = monthlyData.monthTxs.map((tx) => [
-      tx.date_key,
-      tx.time_str,
-      tx.type === 'keluar' ? 'Uang Keluar' : tx.type === 'masuk' ? 'Uang Masuk' : 'Pindah Saldo',
-      tx.category || 'Lainnya',
-      `"${(tx.note || '').replace(/"/g, '""')}"`,
-      tx.payment_method,
-      tx.to_payment_method || '-',
-      tx.amount,
-      tx.receipt_url && tx.receipt_url.startsWith('http') ? tx.receipt_url : '-',
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Rekap_CatatUang_${selectedMonth}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('File CSV berhasil diunduh!');
+    exportMonthlyCSV({
+      selectedMonth,
+      monthlyData,
+      budgetAmount: budgets[selectedMonth] || 0,
+    });
+    showToast('File CSV rapi berhasil diunduh!');
   };
 
   const handleSaveCloudinary = (e) => {
@@ -1265,14 +1254,27 @@ export default function App() {
                     className="px-3 py-1.5 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"
                   />
                 </div>
-                <button
-                  onClick={handleExportCSV}
-                  disabled={monthlyData.monthTxs.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white transition"
-                >
-                  <Download className="w-4 h-4" />
-                  Ekspor CSV ({formatMonthYear(selectedMonth)})
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={handleExportExcel}
+                    disabled={exportingExcel || monthlyData.monthTxs.length === 0}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    {exportingExcel
+                      ? 'Menyiapkan Excel...'
+                      : `Ekspor Excel (.xlsx) (${formatMonthYear(selectedMonth)})`}
+                  </button>
+                  <button
+                    onClick={handleExportCSV}
+                    disabled={monthlyData.monthTxs.length === 0}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition"
+                    title="Ekspor format CSV (pemisah titik koma untuk Excel Indonesia)"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    CSV
+                  </button>
+                </div>
               </div>
 
               {/* Monthly Budget Tracker (Detailed) */}
