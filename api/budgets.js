@@ -2,13 +2,17 @@ import { connect } from '@tidbcloud/serverless';
 import { requireOwnerAccess } from './_auth.js';
 
 async function ensureBudgetsTable(conn) {
-  await conn.execute(`
-    CREATE TABLE IF NOT EXISTS monthly_budgets (
-      month_key VARCHAR(7) PRIMARY KEY,
-      budget_amount BIGINT NOT NULL,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-  `);
+  try {
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS monthly_budgets (
+        month_key VARCHAR(7) PRIMARY KEY,
+        budget_amount BIGINT NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )
+    `);
+  } catch {
+    // Abaikan jika user DB tidak memiliki izin DDL (mis. tabel sudah dibuat via SQL Editor)
+  }
 }
 
 export default async function handler(req, res) {
