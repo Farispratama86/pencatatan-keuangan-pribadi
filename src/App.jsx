@@ -654,7 +654,7 @@ export default function App() {
               <Wallet className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-bold text-base leading-tight">CatatUang</h1>
+              <h1 className="font-bold text-base leading-tight tracking-wide">CHESSMANN MONEY</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">
                 {formatIndonesianDate(todayKey)} •{' '}
                 <span className="font-mono text-slate-600 dark:text-slate-300">{currentTimeStr}</span>

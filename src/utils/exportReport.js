@@ -80,7 +80,7 @@ export async function exportMonthlyExcel({ selectedMonth, monthlyData, budgetAmo
   }
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'CatatUang';
+  workbook.creator = 'CHESSMANN MONEY';
   workbook.created = new Date();
 
   const monthLabel = formatMonthYear(selectedMonth);
@@ -119,7 +119,7 @@ export async function exportMonthlyExcel({ selectedMonth, monthlyData, budgetAmo
     dateStyle: 'long',
     timeStyle: 'short',
   }).format(new Date());
-  subTitleCell.value = `Sumber: CatatUang  •  Dicetak pada: ${printedAt} WIB  •  Total Transaksi: ${monthlyData.monthTxs.length} catatan`;
+  subTitleCell.value = `Sumber: CHESSMANN MONEY  •  Dicetak pada: ${printedAt} WIB  •  Total Transaksi: ${monthlyData.monthTxs.length} catatan`;
   applyCellStyle(subTitleCell, {
     font: { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF065F46' } },
     fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } },
@@ -568,7 +568,7 @@ export function exportMonthlyCSV({ selectedMonth, monthlyData, budgetAmount = 0 
 
   const lines = [
     'sep=;',
-    `LAPORAN KEUANGAN CATATUANG (${monthLabel})`,
+    `LAPORAN KEUANGAN CHESSMANN MONEY (${monthLabel})`,
     `Budget Awal;${metrics.hasBudget ? metrics.budgetAmount : 0}`,
     `Tambahan Uang Masuk;${metrics.totalIncome}`,
     `Total Budget Aktif;${metrics.hasBudget ? metrics.effectiveBudget : 0}`,
